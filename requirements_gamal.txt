@@ -1,0 +1,9 @@
+tensorflow>=2.16
+xgboost>=2.0
+lightgbm>=4.0
+imbalanced-learn>=0.12
+scikit-learn>=1.6
+pandas>=2.0
+numpy>=1.26
+scipy
+pyyaml

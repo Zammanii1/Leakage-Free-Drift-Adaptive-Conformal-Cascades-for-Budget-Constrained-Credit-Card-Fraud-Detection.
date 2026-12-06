@@ -1,0 +1,11 @@
+# raw data: never upload (IEEE-CIS rules forbid redistribution; ULB and simulated files are large)
+data/
+# big intermediate files
+results/*/scores/
+results/drift/model_scores/
+results/drift/tmp_B_window/
+*.npz
+*.log
+__pycache__/
+.venv/
+*.pyc

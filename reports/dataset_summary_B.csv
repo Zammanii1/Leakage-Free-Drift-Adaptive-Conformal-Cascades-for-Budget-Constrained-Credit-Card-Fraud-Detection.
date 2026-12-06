@@ -1,0 +1,12 @@
+,value
+dataset,B
+name,IEEE-CIS Fraud Detection
+rows,590540
+frauds,20663
+fraud_rate_pct,3.499
+time_start,86400
+time_end,15811131
+missing_cells,115523073
+exact_duplicate_rows,0
+n_columns,434
+note,exact duplicates: TransactionID is unique so no full row can repeat; value shown = duplicated TransactionIDs

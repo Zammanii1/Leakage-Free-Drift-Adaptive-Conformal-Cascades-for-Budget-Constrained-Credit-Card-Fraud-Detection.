@@ -1,0 +1,4 @@
+group,n_queried,median_dist_to_nearest_train_fraud,p90_dist
+synthetic test frauds,3000,0.009861323679790625,0.049115977407425
+real test frauds,88,0.004441368636202171,0.013229861818607615
+real frauds to nearest OTHER real fraud (reference),473,3.540343518237971,6.445290140643183

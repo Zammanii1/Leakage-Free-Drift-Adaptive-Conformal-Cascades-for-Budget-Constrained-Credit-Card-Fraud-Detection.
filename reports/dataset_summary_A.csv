@@ -1,0 +1,11 @@
+,value
+dataset,A
+name,ULB European credit card fraud
+rows,284807
+frauds,492
+fraud_rate_pct,0.1727
+time_start,0.0
+time_end,172792.0
+missing_cells,0
+exact_duplicate_rows,1081
+n_columns,31

@@ -1,0 +1,11 @@
+,value
+dataset,C
+name,Simulated drift (Fraud Detection Handbook simulator)
+rows,1754155
+frauds,36239
+fraud_rate_pct,2.0659
+time_start,2018-04-01 00:00:31
+time_end,2018-09-30 23:59:57
+missing_cells,0
+exact_duplicate_rows,0
+n_columns,9

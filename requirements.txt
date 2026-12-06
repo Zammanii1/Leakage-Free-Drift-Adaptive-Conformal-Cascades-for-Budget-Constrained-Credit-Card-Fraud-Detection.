@@ -1,0 +1,20 @@
+# Main environment (leakage-free framework). Versions actually installed on 2026-11-30.
+# Python used: 3.13 (methodology asks for 3.11 -- see docs/deviations.md)
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+lightgbm==4.7.0
+xgboost==3.4.1
+river==0.27.0
+scikit-posthocs==0.18.0
+statsmodels==0.15.0
+shap==0.54.1
+memory-profiler==0.61.0
+matplotlib==3.11.2
+seaborn==0.13.2
+streamlit==1.67.0
+PyYAML==6.0.3
+# Optional cross-check of the conformal code: mapie or crepes (not installed yet)
+# Separate environment for reproducing Gamal et al. (TensorFlow/SciKeras): requirements_gamal.txt (Stage 1)

@@ -1,0 +1,11 @@
+seed,stratified,a_no_overlap,overlap_rows,b_no_synthetic_in_test,synthetic_in_test,synthetic_in_cal,c_time_order,d_fraud_rate_ok,test_fraud_rate,test_to_original_rate_ratio,n_train,n_test,n_test_fraud,n_test_legit,leakage_free
+0,True,True,0,False,56563,0,False,False,0.5,289.4380081300813,453204,113302,56651,56651,False
+0,False,True,0,False,56741,0,False,False,0.5016769342112231,290.40874512580444,453204,113302,56841,56461,False
+1,True,True,0,False,56551,0,False,False,0.5,289.4380081300813,453204,113302,56651,56651,False
+1,False,True,0,False,56574,0,False,False,0.500141215512524,289.51975440340533,453204,113302,56667,56635,False
+2,True,True,0,False,56560,0,False,False,0.5,289.4380081300813,453204,113302,56651,56651,False
+2,False,True,0,False,56746,0,False,False,0.5017298900284196,290.439399978301,453204,113302,56847,56455,False
+3,True,True,0,False,56538,0,False,False,0.5,289.4380081300813,453204,113302,56651,56651,False
+3,False,True,0,False,56730,0,False,False,0.5014827628815025,290.2963439999839,453204,113302,56819,56483,False
+4,True,True,0,False,56564,0,False,False,0.5,289.4380081300813,453204,113302,56651,56651,False
+4,False,True,0,False,56498,0,False,False,0.4995851794319606,289.1978784521919,453204,113302,56604,56698,False

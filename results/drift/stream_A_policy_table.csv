@@ -1,0 +1,7 @@
+,recall,recall,far,far,savings,savings,n_recalibrations,n_recalibrations,n_retrainings,n_retrainings,compute_total_s,compute_total_s
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+policy,,,,,,,,,,,,
+P1,0.7709,0.0072,0.0126,0.0009,0.3006,0.0254,0.0,0.0,0.0,0.0,56.3066,1.6617
+P2,0.7646,0.0027,0.0051,0.0002,0.4707,0.0062,3.0,0.0,0.0,0.0,56.1345,1.6705
+P3,0.8278,0.0072,0.0081,0.0003,0.531,0.0061,0.0,0.0,1.0,0.0,121.8157,2.2992
+P4,0.8231,0.0072,0.0064,0.0001,0.4535,0.0194,12.3333,1.5275,0.0,0.0,56.4146,1.6783

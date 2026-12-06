@@ -1,0 +1,162 @@
+# SETTINGS DOCUMENT -- single source of truth for every design parameter.
+# Fixed on 2026-11-30 BEFORE any experiment was run. Do not change values after
+# seeing test results. Any change must be added to docs/deviations.md with a reason.
+
+project:
+  title: "Leakage-Free, Drift-Adaptive Conformal Cascades for Budget-Constrained Credit Card Fraud Detection: Re-examining Stacking Ensembles under Temporal Validation"
+  reference_study: "Gamal, N., Younis, E. M. G., & Makram, W. M. (2026). Enhancing credit card fraud detection with a hybrid approach using machine and deep learning. Scientific Reports, 16, 10944. https://doi.org/10.1038/s41598-026-42891-4"
+  settings_fixed_on: "2026-11-30"
+
+# ---- Design parameters (methodology Objective 1) ----
+design:
+  alpha: {main: 0.005, sensitivity: [0.001, 0.01]}          # max false-alert rate on legitimate transactions
+  beta: {main: 0.05, sensitivity: [0.02, 0.10]}             # max share of frauds not escalated by Stage 1
+  budget_per_1000: {main: 5, sensitivity: [1, 10]}          # alerts analysts can review per 1,000 transactions
+  cost_missed_fraud: "transaction_amount"
+  cost_alert: {main: 5, sensitivity: [2, 10]}               # Ca, currency units, for any alert (TP or FP)
+  cost_true_negative: 0
+  epsilon: {main: 0.05, sensitivity: [0.10]}                # Mondrian conformal set error level
+  rho: {main: 0.95, sensitivity: [0.90, 0.99]}              # recalibration decay per batch
+  drift:
+    ks_p_threshold: 0.01
+    ks_sample_size: 2000
+    adwin_delta: 0.002
+    label_delay_batches: 1
+    retrain_recall_fraction: 0.80                           # of pre-drift average
+    retrain_consecutive_batches: 3
+  crc_plus_one_correction: true                             # "+1" in numerator and denominator
+
+# ---- Seeds ----
+seeds:
+  leakage_free: [0, 1, 2]
+  leaky: [0, 1, 2, 3, 4]
+  gamal_models_leakage_free: [0]                            # one seed per fold (cost reasons)
+
+# ---- Time-ordered evaluation protocol ----
+protocol:
+  n_blocks: 10
+  block_rule: "equal number of rows after sorting by time; a boundary is moved forward to the next change of timestamp so that no block splits a group of identical timestamps"
+  folds:                                                    # blocks are 1-indexed (B1..B10)
+    - {fold: 1, train: [1, 4], calibration: 5, test: 6}
+    - {fold: 2, train: [1, 5], calibration: 6, test: 7}
+    - {fold: 3, train: [1, 6], calibration: 7, test: 8}
+    - {fold: 4, train: [1, 7], calibration: 8, test: 9}
+    - {fold: 5, train: [1, 8], calibration: 9, test: 10}
+  leakage_check:
+    condition_d_rule: "test fraud rate / original dataset fraud rate must lie within [0.2, 5.0]"
+    condition_d_note: "'close to the original fraud rate' made operational on 2026-11-30, before any check was run. Real folds differ in fraud rate (ULB blocks range 0.08%-0.33% against 0.17% overall), so a strict tolerance would fail honest folds."
+  stream_design:                                            # Test 3 interpretations, fixed 2026-12-01 before any stream was run
+    timeline_split: "batches are whole days (C) or whole hours (A); train = round(0.4 x n_batches), calibration = round(0.1 x n_batches), the rest is the stream"
+    drift_batch_C: "day 120 = stream batch 29 (stream starts on day 91)"
+    p2_periodic_recalibration: "every k batches: unweighted CRC on the most recent labelled data of calibration-window length"
+    p3_periodic_retraining: "every k batches: refit both stages on the most recent labelled window of original training length; calibration window = the latest labelled batches of original calibration length (after the training window); unweighted CRC"
+    p4_recalibration: "when KS, ADWIN(false alerts) or ADWIN(Stage 1 misses) fires: weighted CRC on all labelled data of the current models (calibration window + labelled stream batches), w = rho ** age, age = (last labelled batch) - (batch of the row)"
+    p4_retraining: "after a P4 recalibration, if per-batch recall on batches decided with the new thresholds is below 0.8 x baseline for 3 consecutive labelled batches (batches without frauds skipped): retrain as P3 (weighted CRC on the new calibration window)"
+    baseline_recall: "pooled recall over the first 7 stream batches"
+    labels_delay: "labels of batch t are used from the end of batch t+1"
+    ks_reference: "Stage 1 scores of the current calibration window; after a recalibration, of the most recent labelled batches of calibration length"
+    adwin_reset: "both ADWIN detectors are reset after every recalibration or retraining"
+    monitor_active_in: [P4]                                 # also run passively in P1 to measure detection delay without interference
+    recovery_rule_strict: "3 consecutive batches with FAR <= alpha and recall >= 0.9 x pre-drift recall"
+    recovery_rule_tolerant: "3 consecutive batches with FAR <= 1.5 x alpha and recall >= 0.9 x pre-drift recall (per-batch FAR is noisy: SD about 15% of alpha on Dataset C)"
+    pre_drift_recall: "pooled recall of the policy's own stream batches before the drift batch"
+  inner_stack_split: {inner_train: 0.70, inner_meta: 0.30}  # Stage 2 stacking, time-ordered
+  tuning: "none (one documented exception: LightGBM reg_lambda = 1.0, see docs/deviations.md, 2026-11-30); fixed values below. If tuning is ever needed: inner time-ordered split of training window only, 20 random-search trials per model, search space recorded."
+  streaming:                                                # Test 3
+    train_fraction: 0.40
+    calibration_fraction: 0.10
+    stream_fraction: 0.50
+    batch: {A: "1 hour", B: "1 day", C: "1 day"}
+    periodic_recalibration_every_batches: {A: 6, B: 7, C: 7}
+    periodic_retraining_every_batches: {A: 12, B: 14, C: 14}
+
+# ---- Models (fixed hyperparameters) ----
+models:
+  stage1_lightgbm: {num_leaves: 15, n_estimators: 200, learning_rate: 0.05, reg_lambda: 1.0, scale_pos_weight: "n_legitimate / n_fraud in training window", random_state: "seed"}
+  stage2_stack:
+    base_learners:
+      extra_trees: {n_estimators: 300, class_weight: balanced}
+      lightgbm: {num_leaves: 63, n_estimators: 500, learning_rate: 0.05, reg_lambda: 1.0, scale_pos_weight: "as Stage 1"}
+      xgboost: {max_depth: 6, n_estimators: 500, learning_rate: 0.05, tree_method: hist, scale_pos_weight: "as Stage 1"}
+      mlp: {hidden_layer_sizes: [64, 32], early_stopping: true, validation: "taken from the training data only", preprocessing: "median imputation + standard scaling inside its own pipeline"}
+    meta_learner: logistic_regression
+  baselines:
+    - cost_sensitive_lightgbm      # Stage 2 LightGBM settings; threshold chosen on calibration window by minimising cost
+    - cost_sensitive_xgboost       # Stage 2 XGBoost settings; same threshold rule
+  gamal_model_1: "Extra Trees + CNN + LSTM, XGBoost meta-learner; hyperparameters from Gamal et al. Table 5"
+  gamal_model_2: "Extra Trees + AdaBoost(Extra Trees) + AdaBoost(Random Forest), XGBoost meta-learner; hyperparameters from Gamal et al. Table 6"
+
+# ---- Computational cost conditions ----
+compute:
+  threads: 1                                                # n_jobs=1, OMP_NUM_THREADS=1 for every timing
+  timing_repeats: 3                                         # median reported
+  latency_calls: 1000                                       # single-row calls
+  memory: "memory_profiler.memory_usage(..., max_usage=True)"
+
+# ---- Explainability ----
+explainability:
+  explainer: shap_permutation
+  background_rows: 100
+  max_alerts_per_dataset: 200
+  fold: 5
+  stability: {explainer_seeds: 3, input_noise_sd_fraction: 0.01}
+  fidelity: {top_k_features: 5, replacement: "training medians", baseline: "5 random features"}
+
+# ---- Datasets ----
+datasets:
+  A:
+    name: "ULB European credit card fraud"
+    source: "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud"
+    file: "data/raw/creditcard.csv"
+    time_col: Time
+    amount_col: Amount
+    target: Class
+    download_date: "2026-11-30 (file received from the student, original Kaggle file dated 2019-09-20)"
+    sha256: "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89"
+    rows: 284807
+    frauds: 492
+  B:
+    name: "IEEE-CIS Fraud Detection"
+    source: "https://www.kaggle.com/c/ieee-fraud-detection/data"
+    files: ["data/raw/train_transaction.csv", "data/raw/train_identity.csv"]
+    time_col: TransactionDT
+    amount_col: TransactionAmt
+    target: isFraud
+    join: "left join of train_transaction with train_identity on TransactionID"
+    drop_columns_over_missing_fraction: 0.90                # computed on the training window only
+    categorical_columns: [ProductCD, card4, card6, P_emaildomain, R_emaildomain, M1, M2, M3, M4, M5, M6, M7, M8, M9, DeviceType, DeviceInfo, "id_12..id_38"]
+    categorical_encoding: "ordinal encoder fitted on training window only; unseen -> -1; NaN kept for trees"
+    download_date: "2026-12-01 (files received from the student; original Kaggle files dated 2019-12-11; train_transaction.csv was split in 3 parts by the student for upload and rejoined, hashes below are of the rejoined files)"
+    sha256: {train_transaction: "3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642", train_identity: "b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c"}
+    rows: 590540
+    frauds: 20663
+  C:
+    name: "Simulated drift (Fraud Detection Handbook simulator)"
+    source: "https://fraud-detection-handbook.github.io/fraud-detection-handbook/Chapter_3_GettingStarted/SimulatedDataset.html"
+    file: "data/raw/simulated_drift.csv"
+    time_col: TX_DATETIME
+    amount_col: TX_AMOUNT
+    target: TX_FRAUD
+    generated_on: "2026-11-30"
+    rows: 1754155
+    frauds: 36239
+    sha256: "f8f86b63885875d9ecaa10f4440ab89df219c51ca441c3a8e0501d3fb3f183ab"
+    control_without_drift: {file: "data/raw/simulated_nodrift_control.csv", frauds: 14681, sha256: "b079abbbf63a82d4f83880eeda85c49bab0cedfef612c1b9416ff24eb22fdc5f", use: "verification only, never used for results"}
+
+# ---- Dataset C generator settings ----
+dataset_c:
+  n_customers: 5000
+  n_terminals: 10000
+  n_days: 183
+  start_date: "2018-04-01"
+  terminal_radius: 5
+  drift_day: 120                                            # drift starts on day index 120 (day 0 = 2018-04-01)
+  fraud_params_before:
+    amount_threshold: 220                                   # Handbook value, scenario 1
+    n_terminals_per_day: 2                                  # Handbook value, scenario 2 (28-day windows)
+    n_customers_per_day: 3                                  # Handbook value, scenario 3 (14-day windows)
+  fraud_params_after:
+    amount_threshold: 150
+    n_terminals_per_day: 6
+    n_customers_per_day: 9
+  note: "Values chosen a priori (about 3x the terminal/customer rate and a lower amount threshold). They were not tuned after seeing any model result."
